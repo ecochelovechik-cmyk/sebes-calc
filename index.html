@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Себестоимость товара</title>
+<title>Себестоимость из Китая — рынок</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
@@ -243,7 +243,7 @@
 
   /* ---------- компьютер: свой вид, как у программы на компьютере ----------
      Те же поля и функции, другая раскладка: шапка во всю ширину, слева ввод
-     в несколько колонок, справа крупная карточка итога и расчёт (едут при прокрутке),
+     в несколько колонок, справа крупная карточка итога и расчёт (стоят на месте, ничего не «ездит»),
      сохранённые — таблицей. Телефонный вид (до 980 px) не меняется. */
   @media (min-width: 980px) {
     body { background: var(--paper); margin: 0; }
@@ -258,7 +258,6 @@
     /* шапка — полоса во всю ширину окна */
     .wrap > header {
       grid-column: 1 / -1; grid-row: 1;
-      position: sticky; top: 0; z-index: 5;
       margin: 0 calc(50% - 50vw); padding: 16px max(32px, calc(50vw - 50% + 32px));
       background: var(--card); border-bottom: 1px solid var(--line);
       box-shadow: 0 4px 16px rgba(21,32,41,.06);
@@ -281,7 +280,7 @@
     .wrap > .bar .k { color: rgba(255,255,255,.85); font-size: 12px; }
     .wrap > .bar .usd { color: #fff; font-size: 20px; }
     .wrap > .bar .big { order: 1; color: #fff; font-size: 40px; line-height: 1.1; }
-    #secCalc { grid-column: 2; grid-row: 3; position: sticky; top: 92px; }
+    #secCalc { grid-column: 2; grid-row: 3; }
     #secSaved, #trashSection, #draftsSection, .wrap > footer { grid-column: 1 / -1; }
     section { padding: 20px 22px; border-radius: 16px; }
     .cap { font-size: 12px; }
@@ -395,7 +394,7 @@
 
   <header>
     <div>
-      <h1 id="appTitle">Себестоимость из Китая</h1>
+      <h1 id="appTitle">Себестоимость из Китая — рынок</h1>
       <div class="sub" id="appSub">Цена в юанях → доставка по объёму → растаможка → сум за штуку</div>
     </div>
     <select id="langSelect" aria-label="Язык / Til / Language">
@@ -530,7 +529,7 @@
       <button type="button" class="act" id="download" disabled><span id="downloadLabel">Скачать Excel</span> (<span id="pickCount">0</span>)</button>
     </div>
     <ul class="saved" id="list"></ul>
-    <div class="empty" id="empty">Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется в телефоне.</div>
+    <div class="empty" id="empty">Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется на этом устройстве.</div>
     <div class="hint" id="dlHint" hidden>Сохранится файл Excel: таблица с ценой, доставкой, растаможкой и себестоимостью, фото товара — прямо в ячейках.</div>
   </section>
 
@@ -591,7 +590,7 @@
 
 <script>
 (function () {
-  var VERSION = '18.12.2026 в';
+  var VERSION = '18.12.2026 г';
 
   /* Имена полей исторические: priceCny/rateCny — цена и курс валюты ЗАКУПА
      (не обязательно юань), rateUzs/extraUzs — валюты ПРИХОДА (не обязательно сум).
@@ -626,8 +625,8 @@
   /* ---- переводы: ru / uz (латиница) / uzc (кириллица) / en ---- */
   var I18N = {
     ru: {
-      titleTpl: "Себестоимость {FROM}",
-      titleGeneric: "Себестоимость товара",
+      titleTpl: "Себестоимость {FROM} — рынок",
+      titleGeneric: "Себестоимость товара — рынок",
       sub: "Цена {S} → доставка по объёму → растаможка → {D} за штуку",
       cur: {
         cny: { c: "Китай",   n: "юань",   s: "¥", from: "из Китая" },
@@ -686,7 +685,7 @@
       btnReset: "Очистить поля",
       lblPickAll: "Выбрать все",
       downloadLabel: "Скачать Excel",
-      emptyState: "Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется в телефоне.",
+      emptyState: "Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется на этом устройстве.",
       dlHint: "Сохранится файл Excel: таблица с ценой, доставкой, растаможкой и себестоимостью, фото товара — прямо в ячейках.",
       capTrash: "Удалённые",
       restoreBtn: "Вернуть",
@@ -731,8 +730,8 @@
       customsPerUnit: " $/шт"
     },
     uz: {
-      titleTpl: "{FROM} tan narxi",
-      titleGeneric: "Mahsulot tan narxi",
+      titleTpl: "{FROM} tan narxi — bozor",
+      titleGeneric: "Mahsulot tan narxi — bozor",
       sub: "Narx {S} → hajm bo'yicha yetkazish → bojxona → 1 dona uchun {D}",
       cur: {
         cny: { c: "Xitoy",    n: "yuan",   s: "¥", from: "Xitoydan" },
@@ -791,7 +790,7 @@
       btnReset: "Maydonlarni tozalash",
       lblPickAll: "Hammasini tanlash",
       downloadLabel: "Excel yuklab olish",
-      emptyState: "Hozircha bo'sh. Maydonlarni to'ldiring va «Mahsulotni saqlash»ni bosing — hisob telefonda qoladi.",
+      emptyState: "Hozircha bo'sh. Maydonlarni to'ldiring va «Mahsulotni saqlash»ni bosing — hisob shu qurilmada qoladi.",
       dlHint: "Excel fayli yuklanadi: narx, yetkazish, bojxona va tan narx jadvali, mahsulot surati — katakchalarning o'zida.",
       capTrash: "O'chirilganlar",
       restoreBtn: "Qaytarish",
@@ -836,8 +835,8 @@
       customsPerUnit: " $/dona"
     },
     en: {
-      titleTpl: "Cost {FROM}",
-      titleGeneric: "Item cost price",
+      titleTpl: "Cost {FROM} — market",
+      titleGeneric: "Item cost price — market",
       sub: "Price {S} → freight per volume → customs → {D} per unit",
       cur: {
         cny: { c: "China",    n: "yuan", s: "¥", from: "from China" },
@@ -896,7 +895,7 @@
       btnReset: "Clear fields",
       lblPickAll: "Select all",
       downloadLabel: "Download Excel",
-      emptyState: "Nothing saved yet. Fill in the fields and tap «Save item» — it stays on your phone.",
+      emptyState: "Nothing saved yet. Fill in the fields and tap «Save item» — it stays on this device.",
       dlHint: "An Excel file will download: price, freight, customs and cost price table, with the item photo right in the cells.",
       capTrash: "Deleted",
       restoreBtn: "Restore",
