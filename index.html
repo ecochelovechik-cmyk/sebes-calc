@@ -239,6 +239,10 @@
   ul.saved .nm { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   ul.saved .pr { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--good); white-space: nowrap; }
   ul.saved button { background: none; border: 0; color: var(--ink-2); font-size: 15px; cursor: pointer; padding: 2px 4px; font-family: var(--sans); }
+  ul.saved .delbtn { color: #b23b2a; }
+  .dl-lbl { display: none; }
+  ul.saved .dt { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  .listhead .btns { gap: 8px; }
 
 
   /* ---------- компьютер: свой вид, как у программы на компьютере ----------
@@ -313,6 +317,16 @@
     ul.saved li > input[type="checkbox"] { grid-column: 1; }
     ul.saved li > button:nth-of-type(1) { grid-column: 5; }
     ul.saved li > button:nth-of-type(2) { grid-column: 6; }
+    .dl-lbl { display: inline; font-size: 14px; }
+    ul.saved .delbtn:hover { background: #fbe9e5; color: #8f2a1d; }
+    /* история удалённых — своя таблица: фото, название, цена, когда удалён, «Вернуть» */
+    /* колонки идут слева направо в том же порядке, что элементы строки, — иначе строка ломается на две */
+    #trashList li { grid-template-columns: 44px minmax(0, 1fr) 180px 150px auto; }
+    #trashList li > img { grid-column: 1; }
+    #trashList li > .nm { grid-column: 2; }
+    #trashList li > .pr { grid-column: 3; }
+    #trashList li > .dt { grid-column: 4; text-align: right; }
+    #trashList li > button { grid-column: 5; }
     ul.saved button { font-size: 14px; padding: 6px 10px; border-radius: 8px; }
     ul.saved button:hover { background: var(--field); color: var(--ink); }
     .listhead { font-size: 14px; }
@@ -535,7 +549,10 @@
     </div>
     <div class="listhead" id="listhead" hidden>
       <label class="allpick"><input type="checkbox" id="pickAll"> <span id="lblPickAll">Выбрать все</span></label>
-      <button type="button" class="act" id="download" disabled><span id="downloadLabel">Скачать Excel</span> (<span id="pickCount">0</span>)</button>
+      <div class="btns">
+        <button type="button" class="act" id="download" disabled><span id="downloadLabel">Скачать Excel</span> (<span id="pickCount">0</span>)</button>
+        <button type="button" class="act" id="deleteSel" disabled><span id="deleteSelLabel">🗑 Удалить выбранные</span> (<span id="delCount">0</span>)</button>
+      </div>
     </div>
     <ul class="saved" id="list"></ul>
     <div class="empty" id="empty">Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется на этом устройстве.</div>
@@ -544,9 +561,11 @@
 
   <!-- 5. КОРЗИНА: удалённые товары, можно вернуть -->
   <section id="trashSection" hidden>
-    <div class="cap" id="capTrash">Удалённые</div>
+    <div class="cap" id="capTrash">Удалённые — можно вернуть</div>
+    <div class="hint" id="trashHint">Здесь последние удалённые товары. «Вернуть» — товар снова появится в «Моих расчётах».</div>
     <ul class="saved" id="trashList"></ul>
     <div class="btns">
+      <button type="button" class="act" id="restoreAll">Вернуть все</button>
       <button type="button" class="act" id="clearTrash">Очистить корзину</button>
     </div>
   </section>
@@ -599,7 +618,7 @@
 
 <script>
 (function () {
-  var VERSION = '18.12.2026 д';
+  var VERSION = '18.12.2026 е';
 
   /* Имена полей исторические: priceCny/rateCny — цена и курс валюты ЗАКУПА
      (не обязательно юань), rateUzs/extraUzs — валюты ПРИХОДА (не обязательно сум).
@@ -696,7 +715,12 @@
       downloadLabel: "Скачать Excel",
       emptyState: "Пока пусто. Заполните поля и нажмите «Сохранить товар» — расчёт останется на этом устройстве.",
       dlHint: "Сохранится файл Excel: таблица с ценой, доставкой, растаможкой и себестоимостью, фото товара — прямо в ячейках.",
-      capTrash: "Удалённые",
+      capTrash: "Удалённые — можно вернуть",
+      trashHint: "Здесь последние удалённые товары (до 50). «Вернуть» — товар снова появится в «Моих расчётах».",
+      restoreAllBtn: "Вернуть все",
+      deleteSelBtn: "🗑 Удалить выбранные",
+      deletedAt: "удалён",
+      manySelected: function (n) { return "Выбрано товаров: " + n; },
       restoreBtn: "Вернуть",
       clearTrashBtn: "Очистить корзину",
       clearTrashConfirm: "Удалить безвозвратно всё из корзины?",
@@ -723,6 +747,7 @@
         "Нажмите <b>«Сохранить товар»</b>, чтобы он не потерялся.",
         "Хотите посчитать ещё один товар? После сохранения нажмите <b>«Очистить поля»</b> — форма очистится, и можно сразу вписывать новый товар. Уже сохранённый расчёт при этом никуда не денется.",
         "Чтобы поправить уже сохранённый товар — нажмите <b>«Открыть»</b> у него в списке, измените цифры и снова «Сохранить товар».",
+        "Ненужный товар — нажмите <b>🗑 «Удалить»</b> у него в списке (или отметьте несколько галочками и <b>«Удалить выбранные»</b>). Удалённое не пропадает: оно лежит в разделе <b>«Удалённые»</b> с датой, оттуда можно <b>«Вернуть»</b> по одному или все сразу.",
         "Чтобы отправить товары себе — поставьте галочки в списке и нажмите <b>«Скачать Excel»</b>: придёт файл с ценами и фото.",
         "Чтобы открывать одним нажатием, как обычное приложение — добавьте страницу на главный экран:<br>Android (Chrome): значок ⋮ в углу → «Добавить на главный экран».<br>iPhone (Safari): значок «Поделиться» → «На экран Домой».",
         "Что-то не работает или непонятно — жмите <b>«Сообщить о проблеме»</b> ниже: откроется чат в Telegram с уже готовым началом сообщения. Опишите своими словами, что случилось, и отправьте — так будет понятно, что чинить."
@@ -801,7 +826,12 @@
       downloadLabel: "Excel yuklab olish",
       emptyState: "Hozircha bo'sh. Maydonlarni to'ldiring va «Mahsulotni saqlash»ni bosing — hisob shu qurilmada qoladi.",
       dlHint: "Excel fayli yuklanadi: narx, yetkazish, bojxona va tan narx jadvali, mahsulot surati — katakchalarning o'zida.",
-      capTrash: "O'chirilganlar",
+      capTrash: "O'chirilganlar — qaytarish mumkin",
+      trashHint: "Bu yerda oxirgi o'chirilgan mahsulotlar (50 tagacha). «Qaytarish» — mahsulot yana «Hisoblarim»ga qaytadi.",
+      restoreAllBtn: "Hammasini qaytarish",
+      deleteSelBtn: "🗑 Tanlanganlarni o'chirish",
+      deletedAt: "o'chirildi",
+      manySelected: function (n) { return "Tanlangan mahsulotlar: " + n; },
       restoreBtn: "Qaytarish",
       clearTrashBtn: "Savatni tozalash",
       clearTrashConfirm: "Savatdagi hammasi butunlay o'chirilsinmi?",
@@ -828,6 +858,7 @@
         "<b>«Mahsulotni saqlash»</b>ni bosing — yo'qolib ketmasligi uchun.",
         "Yana bir mahsulotni hisoblamoqchimisiz? Saqlagandan keyin <b>«Maydonlarni tozalash»</b>ni bosing — forma tozalanadi va darhol yangi mahsulot yozish mumkin. Saqlangan hisob joyida qoladi.",
         "Saqlangan mahsulotni tuzatish uchun — ro'yxatda uning yonidagi <b>«Ochish»</b>ni bosing, raqamlarni o'zgartiring va yana «Mahsulotni saqlash».",
+        "Keraksiz mahsulot — ro'yxatda <b>🗑 «O'chirish»</b>ni bosing (yoki bir nechtasini belgilab, <b>«Tanlanganlarni o'chirish»</b>). O'chirilgani yo'qolmaydi: u <b>«O'chirilganlar»</b> bo'limida sanasi bilan turadi, u yerdan bittalab yoki hammasini <b>«Qaytarish»</b> mumkin.",
         "Mahsulotlarni o'zingizga yuborish uchun — ro'yxatda katakchalarni belgilang va <b>«Excel yuklab olish»</b>ni bosing: narxlar va suratlar bilan fayl keladi.",
         "Bir bosishda, oddiy ilova kabi ochish uchun — sahifani bosh ekranga qo'shing:<br>Android (Chrome): burchakdagi ⋮ belgisi → «Bosh ekranga qo'shish».<br>iPhone (Safari): «Ulashish» belgisi → «Bosh ekranga qo'shish».",
         "Nimadir ishlamayaptimi yoki tushunarsizmi — pastdagi <b>«Muammo haqida yozish»</b>ni bosing: Telegram'da tayyor matn bilan chat ochiladi. Nima bo'lganini o'z so'zlaringiz bilan yozib, yuboring — shunda nimani tuzatish kerakligi aniq bo'ladi."
@@ -906,7 +937,12 @@
       downloadLabel: "Download Excel",
       emptyState: "Nothing saved yet. Fill in the fields and tap «Save item» — it stays on this device.",
       dlHint: "An Excel file will download: price, freight, customs and cost price table, with the item photo right in the cells.",
-      capTrash: "Deleted",
+      capTrash: "Deleted — can be restored",
+      trashHint: "Your latest deleted items (up to 50). «Restore» puts an item back into «My items».",
+      restoreAllBtn: "Restore all",
+      deleteSelBtn: "🗑 Delete selected",
+      deletedAt: "deleted",
+      manySelected: function (n) { return "Items selected: " + n; },
       restoreBtn: "Restore",
       clearTrashBtn: "Empty trash",
       clearTrashConfirm: "Permanently delete everything in the trash?",
@@ -933,6 +969,7 @@
         "Tap <b>«Save item»</b> so it isn't lost.",
         "Want to calculate another item? After saving, tap <b>«Clear fields»</b> — the form resets and you can type in the next item right away. The saved item stays exactly as it was.",
         "To fix an item you already saved — tap <b>«Open»</b> next to it in the list, change the numbers, and tap «Save item» again.",
+        "Don't need an item — tap <b>🗑 «Delete»</b> next to it (or tick several and tap <b>«Delete selected»</b>). Deleted items are kept in <b>«Deleted»</b> with the date — you can <b>«Restore»</b> them one by one or all at once.",
         "To send yourself the items — tick the checkboxes in the list and tap <b>«Download Excel»</b>: you'll get a file with prices and photos.",
         "To open it in one tap, like a real app — add the page to your home screen:<br>Android (Chrome): the ⋮ icon → «Add to Home screen».<br>iPhone (Safari): the Share icon → «Add to Home Screen».",
         "Something not working, or unclear — tap <b>«Report a problem»</b> below: it opens a Telegram chat with a message already started. Describe what happened in your own words and send it — that way it's clear what needs fixing."
@@ -1082,6 +1119,9 @@
     document.getElementById('empty').textContent = t.emptyState;
     document.getElementById('dlHint').textContent = t.dlHint;
     document.getElementById('capTrash').textContent = t.capTrash;
+    document.getElementById('trashHint').textContent = t.trashHint;
+    document.getElementById('restoreAll').textContent = t.restoreAllBtn;
+    document.getElementById('deleteSelLabel').textContent = t.deleteSelBtn;
     document.getElementById('clearTrash').textContent = t.clearTrashBtn;
     document.getElementById('capDrafts').textContent = t.capDrafts;
     document.getElementById('draftsHint').textContent = t.draftsHint;
@@ -1363,8 +1403,10 @@
 
       var del = document.createElement('button');
       del.type = 'button';
-      del.textContent = '✕';
+      del.className = 'delbtn';
+      del.innerHTML = '🗑<span class="dl-lbl"> ' + tr('deleteTitle') + '</span>';
       del.title = tr('deleteTitle');
+      del.setAttribute('aria-label', tr('deleteTitle') + ': ' + (it.name || tr('noName')));
       /* Раньше «✕» удаляла мгновенно, без единого подтверждения — случайный тап
          при прокрутке списка стирал товар безвозвратно. Теперь маленькую кнопку
          задеть можно, а окно подтверждения — на весь экран, мимо не промахнёшься. */
@@ -1387,14 +1429,14 @@
 
   /* ---- корзина удалённых: хранит последние TRASH_MAX штук, чтобы можно было вернуть ---- */
   var KEY_TRASH = 'sebes.trash.v1';
-  var TRASH_MAX = 20;
+  var TRASH_MAX = 50;
 
   function trashItems() { try { return JSON.parse(load(KEY_TRASH) || '[]'); } catch (e) { return []; } }
   function saveTrash(a) { return store(KEY_TRASH, JSON.stringify(a)); }
 
-  function pushTrash(it) {
+  function pushTrash(it, when) {
     var t = trashItems();
-    t.unshift({ item: it, deletedAt: new Date().toISOString() });
+    t.unshift({ item: it, deletedAt: when || new Date().toISOString() });
     if (t.length > TRASH_MAX) t = t.slice(0, TRASH_MAX);
     saveTrash(t);
   }
@@ -1426,6 +1468,15 @@
       pr.textContent = it.sumText || '';
       li.appendChild(pr);
 
+      if (entry.deletedAt) {
+        var dt = document.createElement('span');
+        dt.className = 'dt';
+        var d = new Date(entry.deletedAt);
+        var two = function (x) { return ('0' + x).slice(-2); };
+        dt.textContent = tr('deletedAt') + ' ' + two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+        li.appendChild(dt);
+      }
+
       var restore = document.createElement('button');
       restore.type = 'button';
       restore.textContent = tr('restoreBtn');
@@ -1445,6 +1496,18 @@
       ul.appendChild(li);
     });
   }
+
+  /* «Вернуть все»: ничего не стирает, поэтому без подтверждения; порядок сохраняется */
+  document.getElementById('restoreAll').addEventListener('click', function () {
+    var t = trashItems();
+    if (!t.length) return;
+    var list = items();
+    for (var k = t.length - 1; k >= 0; k--) list.unshift(t[k].item || t[k]);
+    saveItems(list);
+    saveTrash([]);
+    drawList();
+    drawTrash();
+  });
 
   document.getElementById('clearTrash').addEventListener('click', function () {
     if (!trashItems().length) return;
@@ -1567,11 +1630,34 @@
     var checked = boxes.filter(function (b) { return b.checked; });
     document.getElementById('pickCount').textContent = checked.length;
     document.getElementById('download').disabled = checked.length === 0;
+    document.getElementById('delCount').textContent = checked.length;
+    document.getElementById('deleteSel').disabled = checked.length === 0;
 
     var pickAll = document.getElementById('pickAll');
     pickAll.checked = boxes.length > 0 && checked.length === boxes.length;
     pickAll.indeterminate = checked.length > 0 && checked.length < boxes.length;
   }
+
+  /* Удалить сразу несколько отмеченных: то же окно подтверждения, всё уходит в «Удалённые» */
+  document.getElementById('deleteSel').addEventListener('click', function () {
+    var idx = [].slice.call(document.querySelectorAll('#list input[type="checkbox"]'))
+      .filter(function (b) { return b.checked; })
+      .map(function (b) { return +b.dataset.index; });
+    if (!idx.length) return;
+    var a = items();
+    var label = idx.length === 1 ? (a[idx[0]] && a[idx[0]].name) || tr('noName') : tr('manySelected')(idx.length);
+    openDeleteConfirm(label, function () {
+      var b = items(), when = new Date().toISOString();
+      idx.sort(function (x, y) { return y - x; }).forEach(function (i) {
+        var removed = b.splice(i, 1)[0];
+        if (removed) pushTrash(removed, when);
+      });
+      saveItems(b);
+      editingIndex = null;
+      drawList();
+      drawTrash();
+    });
+  });
 
   document.getElementById('pickAll').addEventListener('change', function (e) {
     var val = e.target.checked;
