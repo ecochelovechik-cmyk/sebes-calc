@@ -240,6 +240,50 @@
   ul.saved .pr { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--good); white-space: nowrap; }
   ul.saved button { background: none; border: 0; color: var(--ink-2); font-size: 15px; cursor: pointer; padding: 2px 4px; font-family: var(--sans); }
 
+
+  /* ---------- компьютер: широкий экран ----------
+     Та же страница и те же функции, меняется только раскладка:
+     слева ввод (товар, курсы и тарифы), справа расчёт — он едет вместе с прокруткой,
+     сохранённые товары — плитками на всю ширину, итог внизу — по центру. Телефон не трогаем. */
+  @media (min-width: 980px) {
+    body { font-size: 16px; }
+    .wrap {
+      max-width: 1280px;
+      padding: 28px 32px 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      column-gap: 24px; row-gap: 16px;
+      align-items: start;
+    }
+    .wrap > header, .wrap > footer, .wrap > .bar,
+    #secSaved, #trashSection, #draftsSection { grid-column: 1 / -1; }
+    #secProduct { grid-column: 1; grid-row: 2; }
+    #secRates   { grid-column: 1; grid-row: 3; }
+    #secCalc    { grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 16px; }
+    h1 { font-size: 28px; }
+    section { padding: 18px 20px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+    #secCalc .row .k { font-size: 15px; }
+    #secCalc .row .v { font-size: 16px; }
+    ul.saved#list, ul.saved#trashList, #draftsList {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px;
+    }
+    .bar {
+      margin: 4px 0 0; border-radius: 14px; border: 1px solid var(--line);
+      bottom: 12px; padding: 12px 22px; justify-content: flex-end; gap: 28px;
+    }
+    .bar .big { font-size: 28px; }
+    .bar .usd { font-size: 18px; }
+    footer { padding-bottom: 8px; }
+    button.act, ul.saved button, label.thumb, select, summary { cursor: pointer; }
+    button.act:hover { filter: brightness(.96); }
+    ul.saved li:hover { border-color: var(--accent); }
+  }
+  @media (min-width: 1280px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid > .full { grid-column: 1 / -1; }
+  }
+
   /* ---------- подтверждение удаления на весь экран ----------
      Маленькую кнопку легко задеть случайно при прокрутке — здесь пропустить
      мимо глаз нельзя: занимает весь экран, выбор только явным большим тапом. */
@@ -331,7 +375,7 @@
   </header>
 
   <!-- 1. ТОВАР -->
-  <section>
+  <section id="secProduct">
     <div class="cap" id="capProduct">Товар</div>
     <div class="photorow">
       <label class="thumb" id="thumb" for="photo">Фото<br>товара</label>
@@ -362,7 +406,7 @@
   </section>
 
   <!-- 2. КУРСЫ И ТАРИФЫ -->
-  <section>
+  <section id="secRates">
     <div class="cap" id="capRates">Курсы и тарифы</div>
     <div class="grid">
       <label class="full">
@@ -429,7 +473,7 @@
   </section>
 
   <!-- 3. РАСЧЁТ -->
-  <section>
+  <section id="secCalc">
     <div class="cap" id="capCalc">Расчёт на 1 штуку</div>
     <div class="rows">
       <div class="row"><span class="k" id="rkGoods">Цена товара 1 шт</span><span class="v" id="oGoods">—</span></div>
@@ -444,7 +488,7 @@
   </section>
 
   <!-- 4. СОХРАНЁННЫЕ -->
-  <section>
+  <section id="secSaved">
     <div class="cap" id="capSaved">Мои расчёты</div>
     <div class="btns">
       <button type="button" class="act primary" id="save">Сохранить товар</button>
@@ -517,7 +561,7 @@
 
 <script>
 (function () {
-  var VERSION = '28.11.2026';
+  var VERSION = '18.12.2026';
 
   /* Имена полей исторические: priceCny/rateCny — цена и курс валюты ЗАКУПА
      (не обязательно юань), rateUzs/extraUzs — валюты ПРИХОДА (не обязательно сум).
@@ -1385,6 +1429,10 @@
     pendingDeleteAction = null;
   }
   document.getElementById('deleteModalCancel').addEventListener('click', closeDeleteConfirm);
+  /* На компьютере окно удаления закрывается клавишей Esc — как «Нет». Enter специально не «да»: случайное удаление хуже. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !document.getElementById('deleteModal').hidden) closeDeleteConfirm();
+  });
   document.getElementById('deleteModalConfirm').addEventListener('click', function () {
     var fn = pendingDeleteAction;
     closeDeleteConfirm();
