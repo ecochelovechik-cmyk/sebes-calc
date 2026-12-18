@@ -243,7 +243,7 @@
 
   /* ---------- компьютер: свой вид, как у программы на компьютере ----------
      Те же поля и функции, другая раскладка: шапка во всю ширину, слева ввод
-     в несколько колонок, справа крупная карточка итога и расчёт (стоят на месте, ничего не «ездит»),
+     в несколько колонок, справа крупная карточка итога и расчёт (едут при прокрутке рядом с полями, не заезжают под шапку),
      сохранённые — таблицей. Телефонный вид (до 980 px) не меняется. */
   @media (min-width: 980px) {
     body { background: var(--paper); margin: 0; }
@@ -265,22 +265,31 @@
     }
     .wrap > header h1 { font-size: 24px; }
     .wrap > header .sub { font-size: 14px; }
-    #secProduct { grid-column: 1; grid-row: 2; }
-    #secRates   { grid-column: 1; grid-row: 3; }
     /* итог: крупная карточка справа вверху вместо полосы внизу */
-    .wrap > .bar {
-      grid-column: 2; grid-row: 2;
+    /* правая колонка: итог + расчёт; едет при прокрутке, пока слева поля ввода,
+       и останавливается перед «Мои расчёты» (липнет только в пределах своих строк сетки) */
+    .toprow {
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(360px, 1fr);
+      column-gap: 24px; align-items: start;
+    }
+    .leftcol { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .rightcol {
+      align-self: start;
+      position: sticky; top: 16px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .rightcol > .bar {
       position: static; margin: 0;
       flex-direction: column; align-items: flex-start; gap: 6px;
       padding: 20px 22px; border-radius: 16px; border: 0;
       background: linear-gradient(150deg, var(--accent), #8f3a19);
       color: #fff; box-shadow: 0 10px 28px rgba(143,58,25,.25);
     }
-    .wrap > .bar > div:first-child { display: flex; align-items: baseline; justify-content: space-between; width: 100%; order: 2; }
-    .wrap > .bar .k { color: rgba(255,255,255,.85); font-size: 12px; }
-    .wrap > .bar .usd { color: #fff; font-size: 20px; }
-    .wrap > .bar .big { order: 1; color: #fff; font-size: 40px; line-height: 1.1; }
-    #secCalc { grid-column: 2; grid-row: 3; }
+    .rightcol > .bar > div:first-child { display: flex; align-items: baseline; justify-content: space-between; width: 100%; order: 2; }
+    .rightcol > .bar .k { color: rgba(255,255,255,.85); font-size: 12px; }
+    .rightcol > .bar .usd { color: #fff; font-size: 20px; }
+    .rightcol > .bar .big { order: 1; color: #fff; font-size: 40px; line-height: 1.1; }
     #secSaved, #trashSection, #draftsSection, .wrap > footer { grid-column: 1 / -1; }
     section { padding: 20px 22px; border-radius: 16px; }
     .cap { font-size: 12px; }
@@ -590,7 +599,7 @@
 
 <script>
 (function () {
-  var VERSION = '18.12.2026 г';
+  var VERSION = '18.12.2026 д';
 
   /* Имена полей исторические: priceCny/rateCny — цена и курс валюты ЗАКУПА
      (не обязательно юань), rateUzs/extraUzs — валюты ПРИХОДА (не обязательно сум).
@@ -1871,6 +1880,40 @@
 
   apply(JSON.parse(load(KEY_CUR) || 'null'));
   applyLang(currentLang);   /* переводит текст и заодно вызывает render() + drawList() */
+
+  /* Компьютер (от 980 px): итог и расчёт — в одной правой колонке, которая едет при прокрутке.
+     Телефон: всё на прежних местах (итог — липкая полоса внизу). Окно меняет ширину — переставляем обратно. */
+  (function () {
+    var wrap = document.querySelector('.wrap');
+    var bar = document.querySelector('.bar');
+    var prod = document.getElementById('secProduct');
+    var rates = document.getElementById('secRates');
+    var calc = document.getElementById('secCalc');
+    var saved = document.getElementById('secSaved');
+    /* верхняя полоса: слева поля, справа итог и расчёт; колонка справа «едет» только в её пределах
+       и останавливается перед «Мои расчёты» */
+    var top = document.createElement('div'); top.className = 'toprow';
+    var left = document.createElement('div'); left.className = 'leftcol';
+    var right = document.createElement('div'); right.className = 'rightcol';
+    top.appendChild(left); top.appendChild(right);
+    var mq = window.matchMedia('(min-width: 980px)');
+    function place() {
+      if (mq.matches) {
+        if (top.parentNode !== wrap) {
+          wrap.insertBefore(top, saved);
+          left.appendChild(prod); left.appendChild(rates);
+          right.appendChild(bar); right.appendChild(calc);
+        }
+      } else if (top.parentNode === wrap) {
+        wrap.insertBefore(prod, saved); wrap.insertBefore(rates, saved); wrap.insertBefore(calc, saved);
+        wrap.appendChild(bar);
+        wrap.removeChild(top);
+      }
+    }
+    place();
+    if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+    window.addEventListener('resize', place);   /* запасной путь: не все браузеры шлют change */
+  })();
 
   /* офлайн-режим: работает только по https, для локального файла молча пропускаем */
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
